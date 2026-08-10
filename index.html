@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotus Trends — Bill Generator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Great+Vibes&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#E3A21A;
+  --gold-soft:#F0C24B;
+  --ink:#0B0B0B;
+  --paper:#FAF9F7;
+  --line:#D8D2C6;
+  --grey:#3A3A3A;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#EDEAE4;font-family:Inter,Arial,sans-serif;color:#111}
+
+/* ---------- Control panel (never printed) ---------- */
+.panel{max-width:760px;margin:0 auto;padding:20px 16px 8px}
+.panel h1{font-family:'Playfair Display',serif;font-size:22px;margin:0 0 4px}
+.panel p.sub{margin:0 0 18px;font-size:13px;color:#555}
+.card{background:#fff;border:1px solid #ddd8cf;border-radius:10px;padding:16px;margin-bottom:14px}
+.card h2{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#8a7a52;margin:0 0 12px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}
+label{display:block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#666;margin-bottom:4px}
+input,textarea{width:100%;padding:9px 10px;border:1px solid #d4cfc5;border-radius:6px;font:inherit;font-size:14px;background:#fff}
+input:focus,textarea:focus{outline:2px solid var(--gold);outline-offset:0;border-color:var(--gold)}
+textarea{resize:vertical;min-height:56px}
+table.items{width:100%;border-collapse:collapse;font-size:13px}
+table.items th{text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#666;padding:0 6px 6px}
+table.items td{padding:3px 4px;vertical-align:middle}
+table.items input{padding:7px 8px;font-size:13px}
+.btn{border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.btn-dark{background:var(--ink);color:var(--gold-soft)}
+.btn-ghost{background:#fff;border:1px solid #cfc9be;color:#333}
+.btn-x{background:#fff;border:1px solid #e0d9cd;color:#a33;width:32px;height:32px;border-radius:6px;cursor:pointer;font-size:16px;line-height:1}
+.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 24px}
+.hint{font-size:12px;color:#777}
+
+/* ============================================================
+   THE BILL — static design, 700px design grid.
+   Print scaling is done with `zoom` (set by JS) so the browser
+   re-lays out the box and never spills to a second page.
+   ============================================================ */
+.stage{display:flex;justify-content:center;padding:0 12px 60px}
+.bill{width:700px;background:var(--ink);padding:9px;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+.bill-inner{border:1.5px solid var(--gold);background:var(--paper);position:relative}
+.corner{position:absolute;width:34px;height:34px;color:var(--gold)}
+.corner svg{width:100%;height:100%;display:block}
+.c-tl{top:4px;left:4px}
+.c-tr{top:4px;right:4px;transform:scaleX(-1)}
+.c-bl{bottom:4px;left:4px;transform:scaleY(-1)}
+.c-br{bottom:4px;right:4px;transform:scale(-1,-1)}
+
+.head{background:var(--ink);text-align:center;padding:16px 0 14px;margin:6px 6px 0}
+.lotus{width:92px;height:62px;color:var(--gold);margin:0 auto 2px;display:block}
+.brand{font-family:'Playfair Display',serif;font-weight:900;font-size:52px;line-height:1;color:var(--gold);letter-spacing:.02em;margin:2px 0 8px}
+.brand-sub{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--gold)}
+.brand-sub span{font-family:'Playfair Display',serif;font-size:17px;letter-spacing:.42em;padding-left:.42em}
+.rule{height:1.5px;width:88px;background:var(--gold)}
+.heart{color:var(--gold);font-size:13px;margin-top:2px}
+
+.thanks{font-family:'Great Vibes',cursive;font-size:29px;text-align:center;color:#1a1a1a;margin:16px 0 12px}
+
+.ribbon-row{display:flex;align-items:center;padding:0 32px;margin-bottom:20px}
+.ribbon-line{flex:1;height:1.5px;background:var(--gold)}
+.ribbon{background:var(--ink);color:#fff;font-family:'Playfair Display',serif;font-weight:700;font-size:20px;letter-spacing:.06em;padding:9px 34px;position:relative}
+.ribbon:before,.ribbon:after{content:"";position:absolute;top:0;bottom:0;width:16px;background:var(--ink)}
+.ribbon:before{left:-15px;clip-path:polygon(100% 0,100% 100%,0 50%)}
+.ribbon:after{right:-15px;clip-path:polygon(0 0,0 100%,100% 50%)}
+
+.meta{display:flex;justify-content:space-between;align-items:flex-start;padding:0 32px;gap:18px}
+.date{font-size:15px;font-weight:500;color:#111;padding-top:16px;white-space:nowrap}
+.date b{font-weight:600}
+.tagline{border:1.5px solid var(--gold);border-radius:8px;padding:10px 16px;display:flex;align-items:center;gap:12px;background:#fff}
+.tagline svg{width:38px;height:38px;color:var(--gold);flex:none}
+.tagline p{font-family:'Great Vibes',cursive;font-size:22px;line-height:1.15;margin:0;color:#111}
+
+.cust{margin:26px 32px 0;position:relative;border:1.5px solid var(--line);border-radius:10px;padding:24px 20px 16px}
+.cust-tab{position:absolute;top:-15px;left:14px;background:var(--ink);color:var(--gold);border-radius:6px;padding:7px 16px;font-family:'Playfair Display',serif;font-weight:700;font-size:14px;letter-spacing:.05em}
+.crow{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;font-size:14.5px}
+.crow:last-child{margin-bottom:0}
+.crow svg{width:17px;height:17px;color:#111;flex:none;margin-top:2px}
+.clabel{width:88px;flex:none;font-weight:500;color:#111}
+.cval{font-weight:600;color:#111;white-space:pre-line}
+
+.tbl{margin:22px 32px 0;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tbl table{width:100%;border-collapse:collapse;font-size:14px}
+.tbl thead th{background:var(--ink);color:var(--gold);font-family:'Playfair Display',serif;font-weight:700;font-size:13px;padding:11px 6px;text-align:center;letter-spacing:.03em}
+.tbl thead th+th{border-left:1px dashed rgba(227,162,26,.55)}
+.tbl tbody td{padding:13px 8px;text-align:center;color:#111;background:#fff}
+.tbl tbody td+td{border-left:1px dashed var(--gold)}
+.tbl tbody tr+tr td{border-top:1px dashed var(--line)}
+.tbl td.prod{text-align:left;padding-left:16px;font-weight:500}
+.col-sno{width:9%}.col-size{width:12%}.col-qty{width:12%}.col-price{width:17%}.col-amt{width:17%}
+
+.totals{margin:16px 32px 0;display:flex;justify-content:flex-end}
+.totals-box{width:63%;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.trow{display:flex;justify-content:space-between;padding:11px 18px;background:#fff;font-size:14.5px}
+.trow+.trow{border-top:1px solid var(--line)}
+.trow.grand{background:var(--ink);border-top:0;padding:13px 18px}
+.trow.grand .tlabel{font-family:'Playfair Display',serif;font-weight:700;color:var(--gold);font-size:16px;letter-spacing:.03em}
+.trow.grand .tval{font-family:'Playfair Display',serif;font-weight:700;color:var(--gold);font-size:19px}
+
+.foot{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:start;margin:30px 32px 0}
+.foot h3{font-family:'Great Vibes',cursive;font-weight:400;font-size:26px;margin:0 0 8px;color:#111}
+.foot h3 em{color:var(--gold);font-style:normal;font-size:20px}
+.foot p{margin:0;font-size:12.5px;line-height:1.65;color:var(--grey)}
+.seal{width:112px;height:112px;border-radius:50%;background:var(--ink);border:2.5px solid var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--gold);text-align:center}
+.seal svg{width:40px;height:27px;margin-bottom:2px}
+.seal .s1{font-family:'Playfair Display',serif;font-weight:700;font-size:14px;line-height:1}
+.seal .s2{font-size:7.5px;letter-spacing:.22em;margin-top:3px;padding-left:.22em}
+.seal .s3{font-size:9px;margin-top:2px}
+.fcontact{display:flex;gap:9px;align-items:flex-start;margin-bottom:6px}
+.fcontact svg{width:16px;height:16px;flex:none;margin-top:2px;color:#111}
+.social{display:flex;justify-content:center;align-items:center;gap:10px;margin:12px 0 0;font-size:14px;font-weight:500}
+.ig{width:24px;height:24px;flex:none}
+.footbar{background:var(--ink);text-align:center;padding:12px 0 13px;margin:22px 6px 6px}
+.footbar .f1{font-family:'Playfair Display',serif;font-weight:700;font-size:22px;color:var(--gold);letter-spacing:.02em}
+.footbar .f2{font-size:10.5px;letter-spacing:.22em;color:var(--gold-soft);margin-top:5px;padding-left:.22em}
+.footbar .fdiv{width:210px;height:1px;background:var(--gold);margin:6px auto 0;opacity:.7}
+
+/* ---------- print: exactly one A4 page ---------- */
+@page{size:A4 portrait;margin:0}
+@media print{
+  html,body{background:#fff;width:auto;height:auto;overflow:visible}
+  .noprint{display:none !important}
+  .stage{display:block;padding:0;margin:0}
+  .bill{box-shadow:none;margin:0;break-inside:avoid;page-break-inside:avoid}
+  .bill *{break-inside:avoid;page-break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================= CONTROLS ======================= -->
+<div class="panel noprint">
+  <h1>Bill generator</h1>
+  <p class="sub">Fill the details, then press Print. The design never changes.</p>
+
+  <div class="card">
+    <h2>Bill details</h2>
+    <div><label for="f-date">Date</label><input id="f-date" type="date"></div>
+  </div>
+
+  <div class="card">
+    <h2>Customer</h2>
+    <div class="grid">
+      <div class="grid g2">
+        <div><label for="f-name">Name</label><input id="f-name" placeholder="MONIKA GURJAR"></div>
+        <div><label for="f-phone">Number</label><input id="f-phone" placeholder="9680031013"></div>
+      </div>
+      <div><label for="f-addr">Address</label><textarea id="f-addr" placeholder="SECTOR 9, CAPITAL GREENS TOWER&#10;( KALI KHOLI ROAD - BHIWADI , ALWAR RAJASTHAN )"></textarea></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Products</h2>
+    <table class="items">
+      <thead><tr><th style="width:42%">Product</th><th style="width:13%">Size</th><th style="width:12%">Qty</th><th style="width:20%">Price ₹</th><th style="width:13%"></th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <button class="btn btn-ghost" id="add" style="margin-top:10px">+ Add product</button>
+  </div>
+
+  <div class="card">
+    <h2>Charges</h2>
+    <div class="grid g2">
+      <div><label for="f-ship">Delivery charges ₹</label><input id="f-ship" type="number" min="0" step="1" value="80"></div>
+      <div><label for="f-disc">Discount ₹ (0 = hide row)</label><input id="f-disc" type="number" min="0" step="1" value="0"></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-dark" id="print">Print / Save as PDF</button>
+    <button class="btn btn-ghost" id="clear">Clear customer</button>
+    <span class="hint">In the print dialog: Paper A4, Margins → Default or None, tick Background graphics.</span>
+  </div>
+</div>
+
+<!-- ======================= THE BILL ======================= -->
+<div class="stage">
+<div class="bill" id="bill">
+  <div class="bill-inner">
+    <div class="corner c-tl"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M38 3H8a5 5 0 0 0-5 5v30"/><path d="M34 8c-6 0-10 1-13 4s-4 7-4 13"/><circle cx="9" cy="9" r="2" fill="currentColor" stroke="none"/></svg></div>
+    <div class="corner c-tr"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M38 3H8a5 5 0 0 0-5 5v30"/><path d="M34 8c-6 0-10 1-13 4s-4 7-4 13"/><circle cx="9" cy="9" r="2" fill="currentColor" stroke="none"/></svg></div>
+    <div class="corner c-bl"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M38 3H8a5 5 0 0 0-5 5v30"/><path d="M34 8c-6 0-10 1-13 4s-4 7-4 13"/><circle cx="9" cy="9" r="2" fill="currentColor" stroke="none"/></svg></div>
+    <div class="corner c-br"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M38 3H8a5 5 0 0 0-5 5v30"/><path d="M34 8c-6 0-10 1-13 4s-4 7-4 13"/><circle cx="9" cy="9" r="2" fill="currentColor" stroke="none"/></svg></div>
+
+    <div class="head">
+      <svg class="lotus" viewBox="0 0 200 132" fill="currentColor" aria-hidden="true">
+        <path d="M100 2c14 26 21 50 0 96-21-46-14-70 0-96Z"/>
+        <path d="M97 100C74 88 57 62 58 30c22 14 37 40 39 70Z"/>
+        <path d="M103 100c23-12 40-38 39-70-22 14-37 40-39 70Z"/>
+        <path d="M95 104C69 104 34 90 18 62c31-3 65 16 77 42Z"/>
+        <path d="M105 104c26 0 61-14 77-42-31-3-65 16-77 42Z"/>
+      </svg>
+      <div class="brand">LOTUS TRENDS</div>
+      <div class="brand-sub"><i class="rule"></i><span>GIRLS WEAR</span><i class="rule"></i></div>
+      <div class="heart">♥</div>
+    </div>
+
+    <p class="thanks">Thank you for shopping with us!</p>
+
+    <div class="ribbon-row">
+      <i class="ribbon-line"></i><div class="ribbon">BILL / INVOICE</div><i class="ribbon-line"></i>
+    </div>
+
+    <div class="meta">
+      <div class="date">Date &nbsp; : &nbsp; <b id="o-date">10 AUGUST 2026</b></div>
+      <div class="tagline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16l-1.2 14H5.2L4 7Z"/><path d="M8.5 7V5.5a3.5 3.5 0 0 1 7 0V7"/><path d="M12 16.6c-1.9-1.4-3-2.3-3-3.5a1.7 1.7 0 0 1 3-1 1.7 1.7 0 0 1 3 1c0 1.2-1.1 2.1-3 3.5Z" fill="currentColor" stroke="none"/></svg>
+        <p>Style You Love,<br>Quality We Keep.</p>
+      </div>
+    </div>
+
+    <div class="cust">
+      <div class="cust-tab">CUSTOMER DETAILS</div>
+      <div class="crow"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4"/><path d="M3.5 21c0-4.7 3.8-7.5 8.5-7.5s8.5 2.8 8.5 7.5Z"/></svg><span class="clabel">NAME &nbsp;:</span><span class="cval" id="o-name">MONIKA GURJAR</span></div>
+      <div class="crow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 3h-.2C4.5 3 3 4.6 3 6.5 3 15 9 21 17.5 21c1.9 0 3.5-1.5 3.5-3.4v-.2c0-.6-.4-1.2-1-1.4l-3.4-1.2c-.6-.2-1.3 0-1.6.6l-.9 1.5c-2.3-1-4.1-2.9-5-5.2l1.4-.9c.6-.3.8-1 .6-1.6L9.9 4c-.2-.6-.7-1-1.3-1Z"/></svg><span class="clabel">NUMBER &nbsp;:</span><span class="cval" id="o-phone">9680031013</span></div>
+      <div class="crow"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-3.9 0-7 3.1-7 7 0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><span class="clabel">ADDRESS &nbsp;:</span><span class="cval" id="o-addr">SECTOR 9, CAPITAL GREENS TOWER
+( KALI KHOLI ROAD - BHIWADI , ALWAR RAJASTHAN )</span></div>
+    </div>
+
+    <div class="tbl">
+      <table>
+        <thead><tr>
+          <th class="col-sno">S.NO.</th><th>PRODUCT</th><th class="col-size">SIZE</th>
+          <th class="col-qty">QTY</th><th class="col-price">PRICE (₹)</th><th class="col-amt">AMOUNT (₹)</th>
+        </tr></thead>
+        <tbody id="o-rows"></tbody>
+      </table>
+    </div>
+
+    <div class="totals">
+      <div class="totals-box" id="o-totals"></div>
+    </div>
+
+    <div class="foot">
+      <div>
+        <h3>Thank You! <em>♥</em></h3>
+        <p>We truly appreciate your purchase.<br>Your support means the world to us.</p>
+      </div>
+      <div class="seal">
+        <svg viewBox="0 0 200 132" fill="currentColor"><path d="M100 2c14 26 21 50 0 96-21-46-14-70 0-96Z"/><path d="M97 100C74 88 57 62 58 30c22 14 37 40 39 70Z"/><path d="M103 100c23-12 40-38 39-70-22 14-37 40-39 70Z"/><path d="M95 104C69 104 34 90 18 62c31-3 65 16 77 42Z"/><path d="M105 104c26 0 61-14 77-42-31-3-65 16-77 42Z"/></svg>
+        <div class="s1">LOTUS TRENDS</div>
+        <div class="s2">GIRLS WEAR</div>
+        <div class="s3">♥</div>
+      </div>
+      <div>
+        <h3>Follow Us <em>♥</em></h3>
+        <div class="fcontact"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-3.9 0-7 3.1-7 7 0 5.2 7 13 7 13s7-7.8 7-13c0-3.9-3.1-7-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z"/></svg><p id="o-shopaddr">Bohra ganesh ji road ,<br>near mlsu gate , opposite<br>Saint teresa hospital Udaipur</p></div>
+        <div class="fcontact"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 3h-.2C4.5 3 3 4.6 3 6.5 3 15 9 21 17.5 21c1.9 0 3.5-1.5 3.5-3.4v-.2c0-.6-.4-1.2-1-1.4l-3.4-1.2c-.6-.2-1.3 0-1.6.6l-.9 1.5c-2.3-1-4.1-2.9-5-5.2l1.4-.9c.6-.3.8-1 .6-1.6L9.9 4c-.2-.6-.7-1-1.3-1Z"/></svg><p id="o-shopphone">7412875866</p></div>
+      </div>
+    </div>
+
+    <div class="social">
+      <svg class="ig" viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#FFD600"/><stop offset=".35" stop-color="#FF7A00"/><stop offset=".6" stop-color="#FF0069"/><stop offset="1" stop-color="#7638FA"/></linearGradient></defs><rect x="1.5" y="1.5" width="21" height="21" rx="6" fill="url(#ig)"/><rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.7"/><circle cx="17.2" cy="6.9" r="1.15" fill="#fff"/></svg>
+      <span id="o-ig">lotus_trends_udaipur</span>
+    </div>
+
+    <div class="footbar">
+      <div class="f1">LOTUS TRENDS GIRLS WEAR</div>
+      <div class="fdiv"></div>
+      <div class="f2">THANK YOU FOR CHOOSING US!</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+function o(id){return document.getElementById(id)}
+
+/* ============================================================
+   SHOP CONFIG — change once, applies to every bill
+   ============================================================ */
+const SHOP = {
+  address: "Bohra ganesh ji road ,<br>near mlsu gate , opposite<br>Saint teresa hospital Udaipur",
+  phone: "7412875866",
+  instagram: "lotus_trends_udaipur"
+};
+o('o-shopaddr').innerHTML = SHOP.address;
+o('o-shopphone').textContent = SHOP.phone;
+o('o-ig').textContent = SHOP.instagram;
+
+const money = n => Number(n||0).toFixed(2);
+const MONTHS = ["JANUARY","FEBRUARY","MARCH","APRIL","MAY","JUNE","JULY","AUGUST","SEPTEMBER","OCTOBER","NOVEMBER","DECEMBER"];
+const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+/* ---- product rows ---- */
+const rowsEl = o('rows');
+function addRow(p={}){
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><input class="i-name" placeholder="BAGGY BLACK JEANS" value="${p.name||''}"></td>
+    <td><input class="i-size" placeholder="34" value="${p.size||''}"></td>
+    <td><input class="i-qty" type="number" min="1" step="1" value="${p.qty||1}"></td>
+    <td><input class="i-price" type="number" min="0" step="0.01" placeholder="849" value="${p.price||''}"></td>
+    <td><button class="btn-x" title="Remove">×</button></td>`;
+  tr.querySelector('.btn-x').onclick = () => { tr.remove(); if(!rowsEl.children.length) addRow(); render(); };
+  tr.addEventListener('input', render);
+  rowsEl.appendChild(tr);
+}
+
+/* ---- render the bill ---- */
+function render(){
+  const d = o('f-date').valueAsDate || new Date();
+  o('o-date').textContent = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+
+  o('o-name').textContent  = (o('f-name').value || '—').toUpperCase();
+  o('o-phone').textContent = o('f-phone').value || '—';
+  o('o-addr').textContent  = (o('f-addr').value || '—').toUpperCase();
+
+  let subtotal = 0, html = '', n = 0;
+  [...rowsEl.children].forEach(tr => {
+    const name = tr.querySelector('.i-name').value.trim();
+    const price = parseFloat(tr.querySelector('.i-price').value) || 0;
+    if(!name && !price) return;
+    const qty = parseInt(tr.querySelector('.i-qty').value) || 1;
+    const amt = qty * price;
+    subtotal += amt; n++;
+    html += `<tr>
+      <td>${n}.</td>
+      <td class="prod">${esc(name.toUpperCase())}</td>
+      <td>${esc(tr.querySelector('.i-size').value)}</td>
+      <td>${qty}</td><td>${money(price)}</td><td>${money(amt)}</td></tr>`;
+  });
+  if(!n) html = `<tr><td>1.</td><td class="prod">—</td><td>—</td><td>—</td><td>0.00</td><td>0.00</td></tr>`;
+  o('o-rows').innerHTML = html;
+
+  const ship = parseFloat(o('f-ship').value) || 0;
+  const disc = parseFloat(o('f-disc').value) || 0;
+  let t = `<div class="trow"><span class="tlabel">Product Total</span><span class="tval">₹ ${money(subtotal)}</span></div>`;
+  if(disc > 0) t += `<div class="trow"><span class="tlabel">Discount</span><span class="tval">− ₹ ${money(disc)}</span></div>`;
+  t += `<div class="trow"><span class="tlabel">Delivery Charges</span><span class="tval">₹ ${money(ship)}</span></div>
+        <div class="trow grand"><span class="tlabel">GRAND TOTAL</span><span class="tval">₹ ${money(subtotal - disc + ship)}</span></div>`;
+  o('o-totals').innerHTML = t;
+  fitScreen();
+}
+
+/* ============================================================
+   FIT LOGIC
+   `zoom` is used instead of `transform: scale()` because zoom
+   changes the element's layout size, so the print engine sees a
+   box that actually fits the page. transform does not, which is
+   why it was breaking onto a 2nd page.
+   ============================================================ */
+const bill = o('bill');
+// A4 usable area at 96dpi, with room to spare for default printer margins
+const PAGE_W = 718;   // ~190mm
+const PAGE_H = 1020;  // ~270mm
+
+function naturalSize(){
+  const prev = bill.style.zoom;
+  bill.style.zoom = 1;
+  const size = { w: bill.offsetWidth, h: bill.offsetHeight };
+  bill.style.zoom = prev;
+  return size;
+}
+function fitForPrint(){
+  const {w,h} = naturalSize();
+  bill.style.zoom = Math.min(PAGE_W/w, PAGE_H/h, 1);
+}
+function fitScreen(){
+  const avail = Math.min(window.innerWidth - 24, 760);
+  bill.style.zoom = Math.min(1, avail/700);
+}
+
+/* ---- wiring ---- */
+o('add').onclick = () => addRow();
+o('print').onclick = () => { fitForPrint(); window.print(); };
+o('clear').onclick = () => {
+  ['f-name','f-phone','f-addr'].forEach(id => o(id).value = '');
+  rowsEl.innerHTML = ''; addRow(); render();
+};
+['f-date','f-name','f-phone','f-addr','f-ship','f-disc'].forEach(id => o(id).addEventListener('input', render));
+
+window.addEventListener('beforeprint', fitForPrint);   // covers Ctrl+P too
+window.addEventListener('afterprint', fitScreen);
+window.addEventListener('resize', fitScreen);
+
+o('f-date').valueAsDate = new Date();
+addRow(); render();
+</script>
+</body>
+</html>
